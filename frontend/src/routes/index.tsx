@@ -4,6 +4,8 @@ import { HomePage } from "@/pages/home-page";
 import { NotFoundPage } from "@/pages/not-found-page";
 import { PlaceholderPage } from "@/pages/placeholder-page";
 import { LoginPage } from "@/pages/login-page";
+import { ApplicationsPage } from "@/pages/applications/applications-page";
+import { NewApplicationPage } from "@/pages/applications/new-application-page";
 import { RequireAuth, RequireRoles } from "@/routes/guards";
 import { DashboardIndexPage } from "@/pages/dashboard/dashboard-index";
 import { ApplicantDashboard } from "@/pages/dashboard/applicant-dashboard";
@@ -78,12 +80,10 @@ export const appRoutes: RouteObject[] = [
           },
           {
             path: "applications",
-            element: (
-              <PlaceholderPage
-                title="Applications"
-                description="Land service applications submitted online or registered at the office by a Registration Officer."
-              />
-            ),
+            children: [
+              { index: true, element: <ApplicationsPage /> },
+              { path: "new", element: <NewApplicationPage /> },
+            ],
           },
           {
             path: "appointments",
