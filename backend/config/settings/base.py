@@ -92,14 +92,24 @@ WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
 # --- Database (PostgreSQL + PostGIS) ------------------------------------------
-# The default points at a local PostGIS instance used for development only and
-# contains no real secret. Production must provide DATABASE_URL.
-DATABASES = {
-    "default": env.db_url(
-        "DATABASE_URL",
-        default="postgis://postgres:postgres@localhost:5432/haramaya_land",
-    ),
-}
+# Credentials are read from discrete environment variables (DB_NAME, DB_USER,
+# DB_PASSWORD, DB_HOST, DB_PORT) so nothing secret is stored in source control.
+# A complete DATABASE_URL takes precedence when provided; production deployments
+# commonly supply a single connection string instead of the individual parts.
+DATABASE_URL = env("DATABASE_URL", default=None)
+if DATABASE_URL:
+    DATABASES = {"default": env.db_url_config(DATABASE_URL)}
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.contrib.gis.db.backends.postgis",
+            "NAME": env("DB_NAME", default="haramaya_land_db"),
+            "USER": env("DB_USER", default="haramaya_user"),
+            "PASSWORD": env("DB_PASSWORD", default=""),
+            "HOST": env("DB_HOST", default="127.0.0.1"),
+            "PORT": env("DB_PORT", default="5432"),
+        }
+    }
 # GeoDjango's PostGIS backend must always be used for the spatial models.
 DATABASES["default"]["ENGINE"] = "django.contrib.gis.db.backends.postgis"
 DATABASES["default"].setdefault("OPTIONS", {})

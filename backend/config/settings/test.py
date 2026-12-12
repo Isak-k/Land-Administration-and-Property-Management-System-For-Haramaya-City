@@ -1,7 +1,8 @@
 """Test settings.
 
-Tests must never run against production data. ``DATABASE_URL`` is expected to
-point at an isolated PostGIS database (created by CI or a local emulator).
+Tests must never run against production data. The ``DB_*`` variables are
+expected to point at an isolated PostGIS database (created by CI or a local
+emulator).
 """
 
 from pathlib import Path
