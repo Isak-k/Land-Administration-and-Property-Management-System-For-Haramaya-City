@@ -42,15 +42,15 @@ class AppointmentSchedule(TimeStampedModel):
         ordering = ["name"]
         constraints = [
             models.CheckConstraint(
-                check=models.Q(end_time__gt=models.F("start_time")),
+                condition=models.Q(end_time__gt=models.F("start_time")),
                 name="schedule_end_after_start",
             ),
             models.CheckConstraint(
-                check=models.Q(slot_duration_minutes__gt=0),
+                condition=models.Q(slot_duration_minutes__gt=0),
                 name="schedule_duration_positive",
             ),
             models.CheckConstraint(
-                check=models.Q(default_capacity__gt=0),
+                condition=models.Q(default_capacity__gt=0),
                 name="schedule_capacity_positive",
             ),
         ]
@@ -81,15 +81,15 @@ class AppointmentSlot(TimeStampedModel):
                 name="uniq_slot_per_schedule_datetime",
             ),
             models.CheckConstraint(
-                check=models.Q(end_time__gt=models.F("start_time")),
+                condition=models.Q(end_time__gt=models.F("start_time")),
                 name="slot_end_after_start",
             ),
             models.CheckConstraint(
-                check=models.Q(capacity__gt=0),
+                condition=models.Q(capacity__gt=0),
                 name="slot_capacity_positive",
             ),
             models.CheckConstraint(
-                check=models.Q(booked_count__gte=0) & models.Q(booked_count__lte=models.F("capacity")),
+                condition=models.Q(booked_count__gte=0) & models.Q(booked_count__lte=models.F("capacity")),
                 name="slot_booked_within_capacity",
             ),
         ]

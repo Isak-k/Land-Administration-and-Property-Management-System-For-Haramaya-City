@@ -8,3 +8,10 @@ backend/.env
 .Python
 .DS_Store
 Thumbs.db
+.pytest_cache/
+.coverage
+htmlcov/
+backend/media/
+backend/private_media/
+backend/staticfiles/
+*.sqlite3

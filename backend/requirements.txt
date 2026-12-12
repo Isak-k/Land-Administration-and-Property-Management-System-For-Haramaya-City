@@ -1,0 +1,7 @@
+# Pinned runtime dependencies for the Django backend.
+# Install with: pip install -r requirements.txt
+Django==5.2.20
+djangorestframework==3.16.1
+django-cors-headers==4.6.0
+django-environ==0.11.2
+psycopg[binary]==3.2.13
