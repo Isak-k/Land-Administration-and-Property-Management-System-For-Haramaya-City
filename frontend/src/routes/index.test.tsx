@@ -32,10 +32,10 @@ describe("application routes", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders placeholder pages for planned sections", async () => {
+  it("renders the applicant applications page for planned sections", async () => {
     renderAt("/applications");
     expect(
-      await screen.findByText("Applications is planned for a later phase"),
+      await screen.findByRole("heading", { level: 1, name: "My applications" }),
     ).toBeInTheDocument();
   });
 
