@@ -25,13 +25,12 @@ describe("applications list page", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows the empty-state placeholder and new-application CTA", async () => {
+  it("shows mock-data notice and application rows instead of the old placeholder", async () => {
     renderAt("/applications");
-    expect(
-      await screen.findByText("No applications yet"),
-    ).toBeInTheDocument();
-    const ctaLinks = await screen.findAllByRole("link", { name: /start a new application/i });
-    expect(ctaLinks.length).toBeGreaterThan(0);
+    await screen.findByRole("heading", { level: 1, name: "My applications" });
+    // The new page shows mock data with a notice, not the Phase 2B empty-state card.
+    expect(await screen.findByTestId("mock-data-notice")).toBeInTheDocument();
+    expect(await screen.findByText("APP-2026-A1B2C3D4")).toBeInTheDocument();
   });
 
   it("links to the new application wizard via the header button", async () => {
