@@ -1,0 +1,94 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/*
+ * Civic/government service theme tokens.
+ * Restrained palette: deep teal-green primary, neutral slate surfaces,
+ * accessible contrast, and semantic success/warning/destructive colors
+ * for future tables, status badges, and dialogs.
+ */
+:root {
+  --background: #f6f7f9;
+  --foreground: #101828;
+
+  --card: #ffffff;
+  --card-foreground: #101828;
+
+  --popover: #ffffff;
+  --popover-foreground: #101828;
+
+  --primary: #0d5c4d;
+  --primary-foreground: #ffffff;
+
+  --secondary: #e8eef1;
+  --secondary-foreground: #17323a;
+
+  --muted: #eef1f5;
+  --muted-foreground: #4d5b6b;
+
+  --accent: #eaf3f1;
+  --accent-foreground: #0b3a31;
+
+  --success: #166534;
+  --success-foreground: #ffffff;
+
+  --warning: #8a5a08;
+  --warning-foreground: #ffffff;
+
+  --destructive: #b3261e;
+  --destructive-foreground: #ffffff;
+
+  --border: #d7dee5;
+  --input: #ccd6de;
+  --ring: #0d5c4d;
+
+  --radius: 0.5rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --font-sans: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial,
+    sans-serif;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    @apply font-sans text-foreground antialiased;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+}
