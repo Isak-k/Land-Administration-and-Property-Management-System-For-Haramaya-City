@@ -4,9 +4,25 @@ import { HomePage } from "@/pages/home-page";
 import { NotFoundPage } from "@/pages/not-found-page";
 import { PlaceholderPage } from "@/pages/placeholder-page";
 import { LoginPage } from "@/pages/login-page";
-import { ApplicationsPage } from "@/pages/applications/applications-page";
+
+// Applications — applicant-facing
+import { ApplicantApplicationsPage } from "@/pages/applications/applicant-applications-page";
 import { NewApplicationPage } from "@/pages/applications/new-application-page";
+import { ApplicationDetailPage } from "@/pages/applications/application-detail-page";
+
+// Applications — officer-facing
+import { OfficerQueuePage } from "@/pages/applications/officer-queue-page";
+import { OfficerReviewPage } from "@/pages/applications/officer-review-page";
+import { WalkInRegistrationPage } from "@/pages/applications/walkin-registration-page";
+
+// Applications — manager-facing
+import { ManagerQueuePage } from "@/pages/applications/manager-queue-page";
+import { ManagerReviewPage } from "@/pages/applications/manager-review-page";
+
+// Auth & guards
 import { RequireAuth, RequireRoles } from "@/routes/guards";
+
+// Dashboards
 import { DashboardIndexPage } from "@/pages/dashboard/dashboard-index";
 import { ApplicantDashboard } from "@/pages/dashboard/applicant-dashboard";
 import { RegistrationOfficerDashboard } from "@/pages/dashboard/registration-officer-dashboard";
@@ -17,10 +33,15 @@ import { AdministratorDashboard } from "@/pages/dashboard/administrator-dashboar
 /**
  * Route table for the application shell.
  *
- * Phase 2A adds the role-based structure: a public sign-in placeholder, a
- * protected area behind RequireAuth, per-role dashboards guarded by
- * RequireRoles, and role-restricted placeholder sections. Business workflows
- * remain clearly labeled placeholders until the API contract is agreed.
+ * Phase 3A expands /applications with:
+ *   /applications              — applicant's own list (ApplicantApplicationsPage)
+ *   /applications/new          — new application wizard (all authenticated)
+ *   /applications/:id          — applicant-visible detail (APPLICANT)
+ *   /applications/review       — officer review queue (REGISTRATION_OFFICER)
+ *   /applications/review/:id   — officer document-verification view
+ *   /applications/walk-in      — walk-in registration form (REGISTRATION_OFFICER)
+ *   /applications/decide       — manager decision queue (MANAGER)
+ *   /applications/decide/:id   — manager accept/reject/return form
  */
 export const appRoutes: RouteObject[] = [
   { path: "/login", element: <LoginPage /> },
@@ -32,6 +53,10 @@ export const appRoutes: RouteObject[] = [
         element: <RequireAuth />,
         children: [
           { index: true, element: <HomePage /> },
+
+          // ----------------------------------------------------------------
+          // Dashboards
+          // ----------------------------------------------------------------
           {
             path: "dashboard",
             children: [
@@ -78,13 +103,97 @@ export const appRoutes: RouteObject[] = [
               },
             ],
           },
+
+          // ----------------------------------------------------------------
+          // Applications — multi-role section
+          // ----------------------------------------------------------------
           {
             path: "applications",
             children: [
-              { index: true, element: <ApplicationsPage /> },
-              { path: "new", element: <NewApplicationPage /> },
+              // Applicant: own list + wizard + detail
+              {
+                index: true,
+                element: (
+                  <RequireRoles roles={["APPLICANT"]}>
+                    <ApplicantApplicationsPage />
+                  </RequireRoles>
+                ),
+              },
+              {
+                path: "new",
+                element: <NewApplicationPage />,
+              },
+              {
+                path: ":id",
+                element: (
+                  <RequireRoles roles={["APPLICANT"]}>
+                    <ApplicationDetailPage
+                      showCorrectionInstructions
+                      backLabel="Back to my applications"
+                    />
+                  </RequireRoles>
+                ),
+              },
+
+              // Officer: review queue, detail+verification, walk-in
+              {
+                path: "review",
+                children: [
+                  {
+                    index: true,
+                    element: (
+                      <RequireRoles roles={["REGISTRATION_OFFICER"]}>
+                        <OfficerQueuePage />
+                      </RequireRoles>
+                    ),
+                  },
+                  {
+                    path: ":id",
+                    element: (
+                      <RequireRoles roles={["REGISTRATION_OFFICER"]}>
+                        <OfficerReviewPage />
+                      </RequireRoles>
+                    ),
+                  },
+                ],
+              },
+              {
+                path: "walk-in",
+                element: (
+                  <RequireRoles roles={["REGISTRATION_OFFICER"]}>
+                    <WalkInRegistrationPage />
+                  </RequireRoles>
+                ),
+              },
+
+              // Manager: decision queue + manager review form
+              {
+                path: "decide",
+                children: [
+                  {
+                    index: true,
+                    element: (
+                      <RequireRoles roles={["MANAGER"]}>
+                        <ManagerQueuePage />
+                      </RequireRoles>
+                    ),
+                  },
+                  {
+                    path: ":id",
+                    element: (
+                      <RequireRoles roles={["MANAGER"]}>
+                        <ManagerReviewPage />
+                      </RequireRoles>
+                    ),
+                  },
+                ],
+              },
             ],
           },
+
+          // ----------------------------------------------------------------
+          // Other sections (placeholders until later phases)
+          // ----------------------------------------------------------------
           {
             path: "appointments",
             element: (
@@ -118,7 +227,7 @@ export const appRoutes: RouteObject[] = [
               <RequireRoles roles={["MANAGER", "CADASTRAL_SURVEYOR"]}>
                 <PlaceholderPage
                   title="Survey tasks"
-                  description="Survey assignments and dates set by the Manager, plus GIS export and report uploads from surveyors. Survey processing happens in external GIS software, not in the browser."
+                  description="Survey assignments and dates set by the Manager, plus GIS export and report uploads from surveyors."
                 />
               </RequireRoles>
             ),
@@ -129,7 +238,7 @@ export const appRoutes: RouteObject[] = [
               <RequireRoles roles={["MANAGER"]}>
                 <PlaceholderPage
                   title="Central submissions"
-                  description="Packages submitted to the external Central Land Administration Server and the official confirmations returned by it."
+                  description="Packages submitted to the external Central Land Administration Server and official confirmations."
                 />
               </RequireRoles>
             ),
@@ -140,7 +249,7 @@ export const appRoutes: RouteObject[] = [
               <RequireRoles roles={["ADMINISTRATOR"]}>
                 <PlaceholderPage
                   title="Administration"
-                  description="Employee accounts, roles, categories, document requirements, and system settings. Legal approval actions stay with the Manager."
+                  description="Employee accounts, roles, categories, document requirements, and system settings."
                 />
               </RequireRoles>
             ),

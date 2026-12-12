@@ -10,13 +10,13 @@ const ENTRY_POINTS: readonly DashboardEntryPoint[] = [
     label: "Application decisions",
     description:
       "Accept applications, reject them with a reason, or return them for correction.",
-    to: "/applications",
+    to: "/applications/decide",
   },
   {
     label: "Applications requiring correction",
     description:
       "Track applications returned for correction and their resubmission status.",
-    to: "/applications",
+    to: "/applications/decide",
   },
   {
     label: "Appointment configuration",

@@ -10,7 +10,12 @@ const ENTRY_POINTS: readonly DashboardEntryPoint[] = [
     label: "Application review queue",
     description:
       "Review submitted applications, register walk-in applicants, and record physical verification of original documents.",
-    to: "/applications",
+    to: "/applications/review",
+  },
+  {
+    label: "Walk-in registration",
+    description: "Register a land service application for a walk-in applicant at the counter.",
+    to: "/applications/walk-in",
   },
   {
     label: "Office appointment booking",

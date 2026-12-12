@@ -33,7 +33,7 @@ describe("application routes", () => {
   });
 
   it("renders the applicant applications page for planned sections", async () => {
-    renderAt("/applications");
+    renderAt("/applications", "APPLICANT");
     expect(
       await screen.findByRole("heading", { level: 1, name: "My applications" }),
     ).toBeInTheDocument();
