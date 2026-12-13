@@ -172,12 +172,17 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
     ],
-    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
+    "DEFAULT_PAGINATION_CLASS": "apps.common.pagination.StandardResultsSetPagination",
     "PAGE_SIZE": env.int("API_PAGE_SIZE", default=25),
     "DEFAULT_RENDERER_CLASSES": [
         "rest_framework.renderers.JSONRenderer",
         "rest_framework.renderers.BrowsableAPIRenderer",
     ],
+    # No global throttling. The login view opts in to the "login" scope to slow
+    # down credential-stuffing without affecting ordinary API traffic.
+    "DEFAULT_THROTTLE_RATES": {
+        "login": env("LOGIN_THROTTLE_RATE", default="30/min"),
+    },
 }
 
 # --- CORS / CSRF --------------------------------------------------------------
@@ -197,6 +202,10 @@ CSRF_TRUSTED_ORIGINS = env.list(
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SAMESITE = "Lax"
+# The SPA must be able to read the CSRF token from the cookie to echo it back in
+# the X-CSRFToken header. The session cookie stays HttpOnly; only the CSRF token
+# is exposed to JavaScript. See docs/API/API_CONTRACT.md, section 3.
+CSRF_COOKIE_HTTPONLY = False
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
 

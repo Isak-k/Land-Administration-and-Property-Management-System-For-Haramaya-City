@@ -19,4 +19,13 @@ PRIVATE_MEDIA_ROOT = Path(gettempdir()) / "haramaya_test_private"
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 
 # Deterministic, small page size keeps pagination tests cheap.
-REST_FRAMEWORK = {**REST_FRAMEWORK, "PAGE_SIZE": 10}  # noqa: F405
+# Effectively disable the login throttle so repeated logins in tests never trip
+# it. Merge (rather than replace) the base rates so every scope stays defined.
+REST_FRAMEWORK = {  # noqa: F405
+    **REST_FRAMEWORK,  # noqa: F405
+    "PAGE_SIZE": 10,
+    "DEFAULT_THROTTLE_RATES": {
+        **REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"],  # noqa: F405
+        "login": "100000/min",
+    },
+}
