@@ -113,3 +113,40 @@ live backend data.
   status/alert roles, and a skip-to-content link are part of the shell.
 - The UI is desktop-first and responsive to tablet/phone widths; the sidebar
   collapses into a header drawer below `768px`.
+
+## Phase 2A — role structure without authentication
+
+Phase 2A adds the role-based frontend structure while authentication waits
+for the API contract:
+
+- `src/types/roles.ts` — the five approved roles as **provisional frontend
+  codes** (`APPLICANT`, `REGISTRATION_OFFICER`, `MANAGER`,
+  `CADASTRAL_SURVEYOR`, `ADMINISTRATOR`), their labels, and per-role
+  dashboard routes. These codes are renamed to match the backend contract
+  exactly once it is agreed; they are presentation vocabulary, never
+  permissions.
+- `src/auth/auth-context.tsx` — an in-memory **placeholder** session holding
+  at most a preview role. It performs no authentication, holds no
+  credentials or tokens, and persists nothing. The development-only role
+  chooser lives on `/login` and is hidden in production builds.
+- `src/routes/guards.tsx` — `RequireAuth` (redirects unauthenticated visits
+  to `/login`) and `RequireRoles` (renders the access-denied page for other
+  or unrecognized roles). Guards shape UX only; the backend remains the
+  authorization boundary.
+- `src/pages/access-denied-page.tsx` — explicit 403-style feedback for
+  authenticated sessions outside their role.
+- `src/pages/dashboard/` — five role dashboards plus a role-aware index at
+  `/dashboard`. Every dashboard shows entry points for that role's approved
+  workflow and renders a persistent notice that no live records are shown;
+  live data replaces it only after contract-backed endpoints exist.
+- `src/components/layout/nav-items.ts` — navigation entries carry the
+  provisional roles they are visible to; `navItemsForRole` filters the
+  sidebar per session. Without a recognized role the sidebar explains that
+  navigation is unavailable rather than showing links.
+- New guarded placeholder sections: `/surveys` (manager + surveyor),
+  `/central-submissions` (manager), `/administration` (administrator), and
+  `/profile`.
+
+No backend endpoints are called beyond `GET /api/health/`; no mock records
+are presented as real data; applicant navigation never links to internal
+GIS, parcel, or staff workflows.

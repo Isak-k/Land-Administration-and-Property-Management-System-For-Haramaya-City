@@ -1,17 +1,22 @@
-import { Landmark, Menu, X } from "lucide-react";
+import { Link, Landmark, LogIn, LogOut, Menu, X } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Sidebar } from "@/components/layout/sidebar";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { env } from "@/lib/env";
+import { useAuth } from "@/auth/use-auth";
+import { roleLabel } from "@/types/roles";
 
 /**
- * Application header. Includes the mobile navigation toggle; authentication
- * controls are added in a later phase alongside the agreed auth contract.
+ * Application header, including the mobile navigation toggle and the
+ * session area. In Phase 2A the session area shows the development role
+ * preview state explicitly; real sign-in and sign-out controls arrive with
+ * the agreed authentication contract.
  */
 export function Header() {
   const isMobile = useIsMobile();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const { authenticated, role, exitRolePreview } = useAuth();
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-card">
@@ -40,9 +45,32 @@ export function Header() {
           </span>
         </div>
 
-        <span className="ml-auto hidden rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground md:inline-flex">
-          Internal staff portal
-        </span>
+        <div className="ml-auto flex items-center gap-2">
+          <span
+            data-testid="session-indicator"
+            className="hidden rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground md:inline-flex"
+          >
+            {authenticated ? `Role preview: ${roleLabel(role)}` : "Not signed in"}
+          </span>
+          {authenticated ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={exitRolePreview}
+              aria-label="Leave the development role preview"
+            >
+              <LogOut className="size-4" aria-hidden="true" />
+              Exit preview
+            </Button>
+          ) : (
+            <Button asChild variant="outline" size="sm">
+              <Link to="/login">
+                <LogIn className="size-4" aria-hidden="true" />
+                Sign in
+              </Link>
+            </Button>
+          )}
+        </div>
       </div>
 
       {isMobile && mobileNavOpen ? (
