@@ -2,6 +2,7 @@ import {
   BadgeCheck,
   CalendarDays,
   FileText,
+  FolderOpen,
   Home,
   LandPlot,
   LayoutDashboard,
@@ -45,6 +46,12 @@ export const NAV_ITEMS: readonly NavItem[] = [
     label: "Appointments",
     to: "/appointments",
     icon: CalendarDays,
+    roles: ["APPLICANT", "REGISTRATION_OFFICER", "MANAGER"],
+  },
+  {
+    label: "Documents",
+    to: "/documents",
+    icon: FolderOpen,
     roles: ["APPLICANT", "REGISTRATION_OFFICER", "MANAGER"],
   },
   {
