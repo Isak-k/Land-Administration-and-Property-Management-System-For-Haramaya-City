@@ -19,6 +19,15 @@ import { WalkInRegistrationPage } from "@/pages/applications/walkin-registration
 import { ManagerQueuePage } from "@/pages/applications/manager-queue-page";
 import { ManagerReviewPage } from "@/pages/applications/manager-review-page";
 
+// Appointments
+import { AppointmentIndexDispatch } from "@/pages/appointments/appointment-index-dispatch";
+import { AppointmentDetailPage } from "@/pages/appointments/appointment-detail-page";
+import { ManagerSchedulePage } from "@/pages/appointments/manager-schedule-page";
+
+// Documents
+import { DocumentIndexDispatch } from "@/pages/documents/document-index-dispatch";
+import { DocumentDetailPage } from "@/pages/documents/document-detail-page";
+
 // Auth & guards
 import { RequireAuth, RequireRoles } from "@/routes/guards";
 
@@ -33,15 +42,12 @@ import { AdministratorDashboard } from "@/pages/dashboard/administrator-dashboar
 /**
  * Route table for the application shell.
  *
- * Phase 3A expands /applications with:
- *   /applications              — applicant's own list (ApplicantApplicationsPage)
- *   /applications/new          — new application wizard (all authenticated)
- *   /applications/:id          — applicant-visible detail (APPLICANT)
- *   /applications/review       — officer review queue (REGISTRATION_OFFICER)
- *   /applications/review/:id   — officer document-verification view
- *   /applications/walk-in      — walk-in registration form (REGISTRATION_OFFICER)
- *   /applications/decide       — manager decision queue (MANAGER)
- *   /applications/decide/:id   — manager accept/reject/return form
+ * Phase 3B adds document management and office appointment routes:
+ *   /appointments               — role-dispatched appointment pages
+ *   /appointments/schedule      — manager schedule configuration (MANAGER)
+ *   /appointments/:id           — appointment details + status management
+ *   /documents                  — role-dispatched document pages
+ *   /documents/:id              — document details
  */
 export const appRoutes: RouteObject[] = [
   { path: "/login", element: <LoginPage /> },
@@ -110,7 +116,6 @@ export const appRoutes: RouteObject[] = [
           {
             path: "applications",
             children: [
-              // Applicant: own list + wizard + detail
               {
                 index: true,
                 element: (
@@ -119,10 +124,7 @@ export const appRoutes: RouteObject[] = [
                   </RequireRoles>
                 ),
               },
-              {
-                path: "new",
-                element: <NewApplicationPage />,
-              },
+              { path: "new", element: <NewApplicationPage /> },
               {
                 path: ":id",
                 element: (
@@ -134,8 +136,6 @@ export const appRoutes: RouteObject[] = [
                   </RequireRoles>
                 ),
               },
-
-              // Officer: review queue, detail+verification, walk-in
               {
                 path: "review",
                 children: [
@@ -165,8 +165,6 @@ export const appRoutes: RouteObject[] = [
                   </RequireRoles>
                 ),
               },
-
-              // Manager: decision queue + manager review form
               {
                 path: "decide",
                 children: [
@@ -192,17 +190,75 @@ export const appRoutes: RouteObject[] = [
           },
 
           // ----------------------------------------------------------------
-          // Other sections (placeholders until later phases)
+          // Appointments — role-aware section
           // ----------------------------------------------------------------
           {
             path: "appointments",
-            element: (
-              <PlaceholderPage
-                title="Appointments"
-                description="Office appointment slots configured by the Manager and booked by applicants or Registration Officers."
-              />
-            ),
+            children: [
+              {
+                index: true,
+                element: (
+                  <RequireRoles
+                    roles={["APPLICANT", "REGISTRATION_OFFICER", "MANAGER"]}
+                  >
+                    {/* Role dispatch: each role sees its own view */}
+                    <AppointmentIndexDispatch />
+                  </RequireRoles>
+                ),
+              },
+              {
+                path: "schedule",
+                element: (
+                  <RequireRoles roles={["MANAGER"]}>
+                    <ManagerSchedulePage />
+                  </RequireRoles>
+                ),
+              },
+              {
+                path: ":id",
+                element: (
+                  <RequireRoles
+                    roles={["APPLICANT", "REGISTRATION_OFFICER", "MANAGER"]}
+                  >
+                    <AppointmentDetailPage />
+                  </RequireRoles>
+                ),
+              },
+            ],
           },
+
+          // ----------------------------------------------------------------
+          // Documents — role-aware section
+          // ----------------------------------------------------------------
+          {
+            path: "documents",
+            children: [
+              {
+                index: true,
+                element: (
+                  <RequireRoles
+                    roles={["APPLICANT", "REGISTRATION_OFFICER", "MANAGER"]}
+                  >
+                    <DocumentIndexDispatch />
+                  </RequireRoles>
+                ),
+              },
+              {
+                path: ":id",
+                element: (
+                  <RequireRoles
+                    roles={["APPLICANT", "REGISTRATION_OFFICER", "MANAGER"]}
+                  >
+                    <DocumentDetailPage />
+                  </RequireRoles>
+                ),
+              },
+            ],
+          },
+
+          // ----------------------------------------------------------------
+          // Other sections (placeholders until later phases)
+          // ----------------------------------------------------------------
           {
             path: "parcels",
             element: (
