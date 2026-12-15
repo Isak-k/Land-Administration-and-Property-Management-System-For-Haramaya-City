@@ -6,6 +6,7 @@ import {
   Home,
   LandPlot,
   LayoutDashboard,
+  Map as MapIcon,
   Ruler,
   Send,
   Settings,
@@ -59,6 +60,17 @@ export const NAV_ITEMS: readonly NavItem[] = [
     to: "/surveys",
     icon: Ruler,
     roles: ["MANAGER", "CADASTRAL_SURVEYOR"],
+  },
+  {
+    label: "GIS map",
+    to: "/gis",
+    icon: MapIcon,
+    roles: [
+      "REGISTRATION_OFFICER",
+      "MANAGER",
+      "CADASTRAL_SURVEYOR",
+      "ADMINISTRATOR",
+    ],
   },
   {
     label: "Central submissions",

@@ -28,6 +28,11 @@ import { ManagerSchedulePage } from "@/pages/appointments/manager-schedule-page"
 import { DocumentIndexDispatch } from "@/pages/documents/document-index-dispatch";
 import { DocumentDetailPage } from "@/pages/documents/document-detail-page";
 
+// Surveys & GIS
+import { SurveyIndexDispatch } from "@/pages/surveys/survey-index-dispatch";
+import { SurveyDetailPage } from "@/pages/surveys/survey-detail-page";
+import { GisMapPage } from "@/pages/surveys/gis-map-page";
+
 // Auth & guards
 import { RequireAuth, RequireRoles } from "@/routes/guards";
 
@@ -48,6 +53,11 @@ import { AdministratorDashboard } from "@/pages/dashboard/administrator-dashboar
  *   /appointments/:id           — appointment details + status management
  *   /documents                  — role-dispatched document pages
  *   /documents/:id              — document details
+ *
+ * Phase 3C adds survey task management and the internal GIS map:
+ *   /surveys                    — role-dispatched survey pages (MANAGER, CADASTRAL_SURVEYOR)
+ *   /surveys/:id                — survey task details, progress, results, review
+ *   /gis                        — authorized internal GIS map (office roles only)
  */
 export const appRoutes: RouteObject[] = [
   { path: "/login", element: <LoginPage /> },
@@ -257,6 +267,47 @@ export const appRoutes: RouteObject[] = [
           },
 
           // ----------------------------------------------------------------
+          // Surveys & GIS — role-aware section
+          // ----------------------------------------------------------------
+          {
+            path: "surveys",
+            children: [
+              {
+                index: true,
+                element: (
+                  <RequireRoles roles={["MANAGER", "CADASTRAL_SURVEYOR"]}>
+                    {/* Role dispatch: Manager view or Surveyor view */}
+                    <SurveyIndexDispatch />
+                  </RequireRoles>
+                ),
+              },
+              {
+                path: ":id",
+                element: (
+                  <RequireRoles roles={["MANAGER", "CADASTRAL_SURVEYOR"]}>
+                    <SurveyDetailPage />
+                  </RequireRoles>
+                ),
+              },
+            ],
+          },
+          {
+            path: "gis",
+            element: (
+              <RequireRoles
+                roles={[
+                  "REGISTRATION_OFFICER",
+                  "MANAGER",
+                  "CADASTRAL_SURVEYOR",
+                  "ADMINISTRATOR",
+                ]}
+              >
+                <GisMapPage />
+              </RequireRoles>
+            ),
+          },
+
+          // ----------------------------------------------------------------
           // Other sections (placeholders until later phases)
           // ----------------------------------------------------------------
           {
@@ -275,17 +326,6 @@ export const appRoutes: RouteObject[] = [
                 title="Certificates"
                 description="Certificates confirmed by the Central Land Administration Server and issued to applicants by authorized officers."
               />
-            ),
-          },
-          {
-            path: "surveys",
-            element: (
-              <RequireRoles roles={["MANAGER", "CADASTRAL_SURVEYOR"]}>
-                <PlaceholderPage
-                  title="Survey tasks"
-                  description="Survey assignments and dates set by the Manager, plus GIS export and report uploads from surveyors."
-                />
-              </RequireRoles>
             ),
           },
           {
