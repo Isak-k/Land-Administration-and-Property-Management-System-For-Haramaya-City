@@ -92,14 +92,24 @@ WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
 # --- Database (PostgreSQL + PostGIS) ------------------------------------------
-# The default points at a local PostGIS instance used for development only and
-# contains no real secret. Production must provide DATABASE_URL.
-DATABASES = {
-    "default": env.db_url(
-        "DATABASE_URL",
-        default="postgis://postgres:postgres@localhost:5432/haramaya_land",
-    ),
-}
+# Credentials are read from discrete environment variables (DB_NAME, DB_USER,
+# DB_PASSWORD, DB_HOST, DB_PORT) so nothing secret is stored in source control.
+# A complete DATABASE_URL takes precedence when provided; production deployments
+# commonly supply a single connection string instead of the individual parts.
+DATABASE_URL = env("DATABASE_URL", default=None)
+if DATABASE_URL:
+    DATABASES = {"default": env.db_url_config(DATABASE_URL)}
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.contrib.gis.db.backends.postgis",
+            "NAME": env("DB_NAME", default="haramaya_land_db"),
+            "USER": env("DB_USER", default="haramaya_user"),
+            "PASSWORD": env("DB_PASSWORD", default=""),
+            "HOST": env("DB_HOST", default="127.0.0.1"),
+            "PORT": env("DB_PORT", default="5432"),
+        }
+    }
 # GeoDjango's PostGIS backend must always be used for the spatial models.
 DATABASES["default"]["ENGINE"] = "django.contrib.gis.db.backends.postgis"
 DATABASES["default"].setdefault("OPTIONS", {})
@@ -162,12 +172,17 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
     ],
-    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
+    "DEFAULT_PAGINATION_CLASS": "apps.common.pagination.StandardResultsSetPagination",
     "PAGE_SIZE": env.int("API_PAGE_SIZE", default=25),
     "DEFAULT_RENDERER_CLASSES": [
         "rest_framework.renderers.JSONRenderer",
         "rest_framework.renderers.BrowsableAPIRenderer",
     ],
+    # No global throttling. The login view opts in to the "login" scope to slow
+    # down credential-stuffing without affecting ordinary API traffic.
+    "DEFAULT_THROTTLE_RATES": {
+        "login": env("LOGIN_THROTTLE_RATE", default="30/min"),
+    },
 }
 
 # --- CORS / CSRF --------------------------------------------------------------
@@ -187,6 +202,10 @@ CSRF_TRUSTED_ORIGINS = env.list(
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SAMESITE = "Lax"
+# The SPA must be able to read the CSRF token from the cookie to echo it back in
+# the X-CSRFToken header. The session cookie stays HttpOnly; only the CSRF token
+# is exposed to JavaScript. See docs/API/API_CONTRACT.md, section 3.
+CSRF_COOKIE_HTTPONLY = False
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
 

@@ -18,13 +18,17 @@ project.
 On Windows, if GDAL/GEOS are not on `PATH`, set `GDAL_LIBRARY_PATH` and
 `GEOS_LIBRARY_PATH` in `backend/.env` to the installed DLL files.
 
-Create a PostGIS-enabled database, for example:
+Create a dedicated role and a PostGIS-enabled database, for example:
 
 ```sql
-CREATE DATABASE haramaya_land;
-\c haramaya_land
+CREATE USER haramaya_user WITH PASSWORD 'choose-a-strong-password';
+CREATE DATABASE haramaya_land_db OWNER haramaya_user;
+\c haramaya_land_db
 CREATE EXTENSION IF NOT EXISTS postgis;
 ```
+
+The role name, database name and password must match `DB_USER`, `DB_NAME` and
+`DB_PASSWORD` in `backend/.env`.
 
 ## Setup
 
@@ -37,8 +41,8 @@ pip install -r backend\requirements-dev.txt
 copy backend\.env.example backend\.env
 ```
 
-Edit `backend/.env` so `DATABASE_URL` matches your PostGIS instance. Do not
-commit `.env`.
+Edit `backend/.env` so `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST` and
+`DB_PORT` match your PostGIS instance. Do not commit `.env`.
 
 Then:
 
@@ -64,8 +68,20 @@ cd backend
 pytest
 ```
 
-Tests expect a PostGIS database (see `DATABASE_URL`). They use
+Tests expect a PostGIS database (see the `DB_*` variables). They use
 `config.settings.test`.
+
+pytest creates a throwaway `test_<DB_NAME>` database, so the role in `DB_USER`
+needs the `CREATEDB` privilege, and that new database needs the **PostGIS**
+extension. Creating the extension requires a superuser, so grant `CREATEDB`
+and install PostGIS into `template1` once as a superuser — every database
+created afterwards (including the test database) then inherits it:
+
+```sql
+ALTER ROLE haramaya_user CREATEDB;
+\c template1
+CREATE EXTENSION IF NOT EXISTS postgis;
+```
 
 ## Environment variables
 
@@ -76,7 +92,8 @@ See `backend/.env.example`. Important variables:
 | `DJANGO_SECRET_KEY` | Required in production |
 | `DJANGO_DEBUG` | Must be `False` in production |
 | `DJANGO_ALLOWED_HOSTS` | Required in production |
-| `DATABASE_URL` | `postgis://user:pass@host:5432/dbname` |
+| `DB_NAME` / `DB_USER` / `DB_PASSWORD` / `DB_HOST` / `DB_PORT` | PostgreSQL + PostGIS connection parts |
+| `DATABASE_URL` | Optional single URL (`postgis://user:pass@host:5432/dbname`) that overrides the `DB_*` variables |
 | `CORS_ALLOWED_ORIGINS` / `CSRF_TRUSTED_ORIGINS` | Explicit frontend origins only |
 | `PARCEL_GEOMETRY_SRID` | SRID used for parcel/building geometry (default `4326`) |
 | `PRIVATE_MEDIA_ROOT` | Directory for applicant documents, GIS files and certificates |

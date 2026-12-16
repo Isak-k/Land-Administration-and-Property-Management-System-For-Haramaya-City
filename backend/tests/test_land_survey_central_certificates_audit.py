@@ -3,7 +3,7 @@ from decimal import Decimal
 import pytest
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
-from django.db import IntegrityError
+from django.db import IntegrityError, transaction
 
 from apps.audit.models import ActivityLog
 from apps.central_integration.adapter import CentralIntegrationError, get_central_client
@@ -27,7 +27,8 @@ from tests.helpers import make_application, make_parcel, make_person, make_user,
 def test_category_unique_per_type_and_code():
     Category.objects.create(category_type=CategoryType.DOCUMENT, code="ID", name="Identity")
     with pytest.raises(IntegrityError):
-        Category.objects.create(category_type=CategoryType.DOCUMENT, code="ID", name="Other")
+        with transaction.atomic():
+            Category.objects.create(category_type=CategoryType.DOCUMENT, code="ID", name="Other")
     Category.objects.create(category_type=CategoryType.PARCEL, code="ID", name="Parcel id type")
 
 

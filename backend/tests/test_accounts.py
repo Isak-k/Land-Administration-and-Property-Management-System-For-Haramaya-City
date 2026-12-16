@@ -22,9 +22,9 @@ def test_person_allows_blank_national_id():
 
 @pytest.mark.django_db
 def test_role_codes_are_unique():
-    make_role(code="MANAGER", name="Manager")
+    make_role(code="AUDITOR", name="Auditor")
     with pytest.raises(IntegrityError):
-        make_role(code="MANAGER", name="Another Manager")
+        make_role(code="AUDITOR", name="Another Auditor")
 
 
 @pytest.mark.django_db
