@@ -1,0 +1,23 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+<p>The following schedule(s) will be deactivated through the audited workflow
+service. Deactivation stops new bookings for the schedule while preserving all
+existing slots, bookings and history.</p>
+
+<ul>
+  {% for schedule in queryset %}
+    <li>{{ schedule }}</li>
+  {% endfor %}
+</ul>
+
+<form method="post">{% csrf_token %}
+  {% for schedule in queryset %}
+    <input type="hidden" name="{{ action_checkbox_name }}" value="{{ schedule.pk }}">
+  {% endfor %}
+  <input type="hidden" name="action" value="deactivate_schedules">
+  <input type="hidden" name="post" value="yes">
+  <input type="submit" value="Yes, deactivate">
+  <a href="{% url 'admin:appointments_appointmentschedule_changelist' %}">Cancel</a>
+</form>
+{% endblock %}

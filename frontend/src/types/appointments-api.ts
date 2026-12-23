@@ -1,9 +1,12 @@
 /**
  * API-layer types for office appointments.
  *
- * PROVISIONAL — shapes are inferred from the Django models in
- * apps/appointments/models.py. Not confirmed by docs/API/API_CONTRACT.md
- * (which does not yet exist). All consumers use dev-mock data only.
+ * Confirmed by docs/API/API_CONTRACT.md §13 (Appointment management APIs).
+ * Every field matches the read serializers in
+ * apps/appointments/serializers.py. Note the two booking representations:
+ * office staff receive the full record, while an applicant's own responses
+ * (list/retrieve/mine) omit the internal ``notes`` field and the booking
+ * officer's identity (``booked_by_name``) — see ``ApplicantOfficeAppointment``.
  */
 
 /** Weekday number, Monday=0 … Sunday=6, matching Python date.weekday(). */
@@ -67,9 +70,27 @@ export interface OfficeAppointment {
   application_id: number;
   application_reference: string;
   primary_applicant_name: string | null;
-  booked_by_name: string | null;
   purpose: string;
   status: OfficeAppointmentStatus;
-  notes: string;
   created_at: string;
+  /**
+   * Booking officer's display name. Present on office-staff responses only;
+   * absent on an applicant's own restricted responses.
+   */
+  booked_by_name?: string | null;
+  /**
+   * Internal office notes. Present on office-staff responses only; absent on an
+   * applicant's own restricted responses.
+   */
+  notes?: string;
 }
+
+/**
+ * Restricted booking representation returned to an applicant (their own
+ * list/retrieve/mine responses). Deliberately never carries the internal
+ * ``notes`` field or the booking officer's identity.
+ */
+export type ApplicantOfficeAppointment = Omit<
+  OfficeAppointment,
+  "booked_by_name" | "notes"
+>;

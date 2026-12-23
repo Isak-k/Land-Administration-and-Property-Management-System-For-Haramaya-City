@@ -12,7 +12,6 @@ import { PageContainer } from "@/components/layout/page-container";
 import { LoadingIndicator } from "@/components/common/loading-indicator";
 import { ErrorDisplay } from "@/components/common/error-display";
 import { EmptyState } from "@/components/common/empty-state";
-import { MockDataNotice } from "@/features/applications/mock-data-notice";
 import { AppointmentStatusBadge } from "@/features/appointments/appointment-status-badge";
 import {
   useAllAppointments,
@@ -55,12 +54,26 @@ export function ManagerAppointmentsPage() {
         </Button>
       }
     >
-      <MockDataNotice />
-
       {/* Schedule summary */}
       {schedule.isPending && <LoadingIndicator label="Loading schedule…" />}
       {schedule.isError && (
-        <ErrorDisplay title="Could not load appointment schedule" onRetry={() => void schedule.refetch()} />
+        <ErrorDisplay
+          title="Could not load appointment schedule"
+          message={schedule.error instanceof Error ? schedule.error.message : undefined}
+          onRetry={() => void schedule.refetch()}
+        />
+      )}
+      {schedule.data === null && (
+        <EmptyState
+          icon={CalendarClock}
+          title="No active schedule"
+          description="Configure an appointment schedule to open office slots for booking."
+          action={
+            <Button asChild variant="outline" size="sm">
+              <Link to="/appointments/schedule">Configure schedule</Link>
+            </Button>
+          }
+        />
       )}
       {schedule.data && (
         <Card data-testid="schedule-summary">
@@ -100,7 +113,11 @@ export function ManagerAppointmentsPage() {
       {/* All appointments */}
       {allAppts.isPending && <LoadingIndicator label="Loading appointments…" />}
       {allAppts.isError && (
-        <ErrorDisplay title="Could not load appointments" onRetry={() => void allAppts.refetch()} />
+        <ErrorDisplay
+          title="Could not load appointments"
+          message={allAppts.error instanceof Error ? allAppts.error.message : undefined}
+          onRetry={() => void allAppts.refetch()}
+        />
       )}
       {allAppts.data && allAppts.data.results.length === 0 && (
         <EmptyState icon={CalendarClock} title="No appointments booked yet" />

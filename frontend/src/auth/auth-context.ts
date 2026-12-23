@@ -1,23 +1,33 @@
 import { createContext } from "react";
 import type { RoleCode, SessionRole } from "@/types/roles";
+import type { UserProfile } from "@/types/auth";
 
 /**
- * Placeholder session context for Phase 2A.
+ * Authentication context.
  *
- * This is NOT authentication. The value carries an in-memory preview role
- * only, so routing, navigation, and dashboard structure can be built and
- * reviewed before the agreed API contract lands. Real session handling is
- * implemented in the follow-up phase strictly against
- * docs/API/API_CONTRACT.md.
+ * Carries the real backend session state plus a development-only role preview
+ * for inspecting dashboards without credentials. The backend remains the
+ * authorization boundary; this context only shapes navigation and feedback.
  */
 
+export type AuthStatus = "loading" | "authenticated" | "unauthenticated";
+
 export interface AuthContextValue {
-  /** True when a (placeholder) session role is present, even an unknown one. */
-  readonly authenticated: boolean;
+  /** "loading" while the initial GET /api/auth/me/ is in flight. */
+  readonly status: AuthStatus;
+  /** The authenticated user's profile, or null when signed out / preview-only. */
+  readonly user: UserProfile | null;
+  /** Recognised session role, "UNKNOWN" for unrecognised codes, or null. */
   readonly role: SessionRole | null;
-  /** Development/test-only: adopt a provisional role for previewing layouts. */
+  /** True only while a real backend session or a dev preview is active. */
+  readonly authenticated: boolean;
+  /** Signs in against the backend; updates state only on success. */
+  login(email: string, password: string): Promise<void>;
+  /** Ends the session and clears local state regardless of network outcome. */
+  logout(): Promise<void>;
+  /** Development-only: adopt a provisional role to preview layouts. */
   enterRolePreview(role: RoleCode): void;
-  /** Development/test-only: leave the role preview. */
+  /** Development-only: leave the role preview. */
   exitRolePreview(): void;
 }
 

@@ -1,5 +1,6 @@
 import { Link, Landmark, LogIn, LogOut, Menu, X } from "lucide-react";
 import { useState } from "react";
+import { useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Sidebar } from "@/components/layout/sidebar";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -8,15 +9,31 @@ import { useAuth } from "@/auth/use-auth";
 import { roleLabel } from "@/types/roles";
 
 /**
- * Application header, including the mobile navigation toggle and the
- * session area. In Phase 2A the session area shows the development role
- * preview state explicitly; real sign-in and sign-out controls arrive with
- * the agreed authentication contract.
+ * Application header, including the mobile navigation toggle and the session
+ * area. The session area shows the authenticated user's name and role, and
+ * signs out through POST /api/auth/logout/.
  */
 export function Header() {
   const isMobile = useIsMobile();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const { authenticated, role, exitRolePreview } = useAuth();
+  const [signingOut, setSigningOut] = useState(false);
+  const navigate = useNavigate();
+  const { authenticated, user, role, logout } = useAuth();
+
+  const displayName = user?.full_name ?? roleLabel(role);
+
+  async function handleSignOut() {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      // Clears local auth state even if the request fails, so the UI never
+      // stays in a stale authenticated state.
+      await logout();
+    } finally {
+      setSigningOut(false);
+      navigate("/login", { replace: true });
+    }
+  }
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-card">
@@ -50,17 +67,18 @@ export function Header() {
             data-testid="session-indicator"
             className="hidden rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground md:inline-flex"
           >
-            {authenticated ? `Role preview: ${roleLabel(role)}` : "Not signed in"}
+            {authenticated ? `${displayName} — ${roleLabel(role)}` : "Not signed in"}
           </span>
           {authenticated ? (
             <Button
               variant="ghost"
               size="sm"
-              onClick={exitRolePreview}
-              aria-label="Leave the development role preview"
+              onClick={() => void handleSignOut()}
+              disabled={signingOut}
+              aria-label="Sign out"
             >
               <LogOut className="size-4" aria-hidden="true" />
-              Exit preview
+              {signingOut ? "Signing out…" : "Sign out"}
             </Button>
           ) : (
             <Button asChild variant="outline" size="sm">

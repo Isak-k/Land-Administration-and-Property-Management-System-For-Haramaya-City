@@ -25,10 +25,37 @@ export interface RequestOptions {
   body?: unknown;
   /** AbortSignal, e.g. TanStack Query cancellation or navigation. */
   signal?: AbortSignal;
+  /** Fetch credentials mode; defaults to "include" so the session cookie is sent. */
+  credentials?: RequestCredentials;
   headers?: Record<string, string>;
 }
 
 type FetchLike = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
+
+const CSRF_COOKIE_NAME = "csrftoken";
+const UNSAFE_METHODS: ReadonlySet<string> = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
+/**
+ * Reads the Django ``csrftoken`` cookie from the browser.
+ *
+ * Returns null when running outside a browser (tests/SSR) or when the backend
+ * has not issued a token yet. The token is intentionally read from the cookie
+ * (never from storage) and is only ever sent back as the ``X-CSRFToken`` header.
+ */
+function readCsrfTokenCookie(): string | null {
+  if (typeof document === "undefined" || typeof document.cookie !== "string") {
+    return null;
+  }
+  const prefix = `${CSRF_COOKIE_NAME}=`;
+  const entry = document.cookie
+    .split("; ")
+    .find((cookie) => cookie.startsWith(prefix));
+  if (!entry) {
+    return null;
+  }
+  const value = decodeURIComponent(entry.slice(prefix.length));
+  return value === "" ? null : value;
+}
 
 function joinUrl(base: string, path: string, query?: RequestOptions["query"]): string {
   const normalizedBase = base.replace(/\/+$/, "");
@@ -87,10 +114,27 @@ function codeFromStatus(status: number): ApiErrorCode {
 export class ApiClient {
   private readonly baseUrl: string;
   private readonly fetchImpl: FetchLike;
+  private readonly csrfTokenProvider: () => string | null;
+  private onUnauthorized: ((error: ApiError) => void) | null = null;
 
-  constructor(baseUrl: string, fetchImpl: FetchLike = (...args) => fetch(...args)) {
+  constructor(
+    baseUrl: string,
+    fetchImpl: FetchLike = (...args) => fetch(...args),
+    csrfTokenProvider: () => string | null = readCsrfTokenCookie,
+  ) {
     this.baseUrl = baseUrl;
     this.fetchImpl = fetchImpl;
+    this.csrfTokenProvider = csrfTokenProvider;
+  }
+
+  /**
+   * Registers a single callback invoked whenever a 401 is received, so a
+   * session holder can invalidate its local state. Exposed as a setter rather
+   * than a constructor dependency to avoid a circular import between this
+   * client and the authentication provider.
+   */
+  setOnUnauthorized(handler: ((error: ApiError) => void) | null): void {
+    this.onUnauthorized = handler;
   }
 
   get isConfigured(): boolean {
@@ -106,6 +150,7 @@ export class ApiClient {
       });
     }
 
+    const method = options.method ?? "GET";
     const headers = new Headers(options.headers);
     let body: string | undefined;
 
@@ -114,13 +159,23 @@ export class ApiClient {
       body = JSON.stringify(options.body);
     }
 
+    // Attach the CSRF token only for state-changing methods, and only when the
+    // backend has issued one (GET/HEAD are exempt from Django's CSRF checks).
+    if (UNSAFE_METHODS.has(method) && !headers.has("X-CSRFToken")) {
+      const csrfToken = this.csrfTokenProvider();
+      if (csrfToken) {
+        headers.set("X-CSRFToken", csrfToken);
+      }
+    }
+
     let response: Response;
     try {
       response = await this.fetchImpl(joinUrl(this.baseUrl, options.path, options.query), {
-        method: options.method ?? "GET",
+        method,
         headers,
         body,
         signal: options.signal,
+        credentials: options.credentials ?? "include",
       });
     } catch (cause) {
       if (cause instanceof DOMException && cause.name === "AbortError") {
@@ -140,12 +195,22 @@ export class ApiClient {
       } catch {
         errorBody = null;
       }
-      throw new ApiError({
+      const error = new ApiError({
         code: codeFromStatus(response.status),
         message: messageFromErrorBody(errorBody, response.status),
         status: response.status,
         details: errorBody,
       });
+
+      if (error.code === "unauthorized" && this.onUnauthorized !== null) {
+        try {
+          this.onUnauthorized(error);
+        } catch {
+          // A failing handler must never mask the original API error.
+        }
+      }
+
+      throw error;
     }
 
     if (response.status === 204) {

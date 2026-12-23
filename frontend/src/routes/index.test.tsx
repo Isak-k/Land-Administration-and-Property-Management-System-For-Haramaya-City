@@ -12,14 +12,13 @@ function renderAt(path: string, authRole: SessionRole | null = "MANAGER") {
 }
 
 describe("application routes", () => {
-  it("redirects unauthenticated visitors to the sign-in placeholder", async () => {
+  it("redirects unauthenticated visitors to the sign-in form", async () => {
     renderAt("/", null);
     expect(
       await screen.findByRole("heading", { level: 1, name: "Sign in" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(/Authentication is not enabled yet/),
-    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
   });
 
   it("renders the overview page at the root path for an authenticated session", async () => {

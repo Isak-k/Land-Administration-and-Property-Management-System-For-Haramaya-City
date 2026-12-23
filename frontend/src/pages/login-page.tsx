@@ -1,7 +1,14 @@
+import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import { Landmark, Lock } from "lucide-react";
 import { useAuth } from "@/auth/use-auth";
+import { ApiError } from "@/lib/api";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { FormField } from "@/features/applications/form-field";
 import {
   Card,
   CardContent,
@@ -13,24 +20,68 @@ import { PageContainer } from "@/components/layout/page-container";
 import { ROLE_CODES, ROLE_LABELS, type RoleCode } from "@/types/roles";
 import { env } from "@/lib/env";
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 /**
- * Sign-in placeholder for Phase 2A.
+ * Sign-in form schema. Mirrors the backend contract (docs/API/API_CONTRACT.md
+ * §5.1): ``email`` + ``password``. Validation here is only for immediate
+ * feedback; the backend remains authoritative.
+ */
+const LoginSchema = z.object({
+  email: z
+    .string()
+    .min(1, "Email is required.")
+    .refine((v) => EMAIL_PATTERN.test(v), { message: "Enter a valid email address." }),
+  password: z.string().min(1, "Password is required."),
+});
+
+type LoginValues = z.infer<typeof LoginSchema>;
+
+/**
+ * Sign-in page.
  *
- * Authentication is deliberately NOT implemented here: no credentials are
- * collected and nothing is validated against a backend. The real login form,
- * error handling, and session behavior are built in the follow-up phase
- * strictly against the agreed API contract (docs/API/API_CONTRACT.md).
+ * Collects real credentials and authenticates against POST /api/auth/login/
+ * (session-cookie based). CSRF is bootstrapped by the auth service before the
+ * login POST. On success the session state is updated and the user is routed
+ * to /dashboard. No credentials are persisted anywhere on the client.
  *
  * The role chooser below is a clearly labeled development preview for
- * inspecting dashboards and navigation; it is hidden in production builds
- * and is not an authentication mechanism.
+ * inspecting dashboards and navigation; it is hidden in production builds and
+ * is not an authentication mechanism.
  */
 export function LoginPage() {
-  const { authenticated, enterRolePreview } = useAuth();
+  const { authenticated, login, enterRolePreview } = useAuth();
   const navigate = useNavigate();
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<LoginValues>({
+    resolver: zodResolver(LoginSchema),
+    defaultValues: { email: "", password: "" },
+  });
 
   if (authenticated) {
     return <Navigate to="/dashboard" replace />;
+  }
+
+  async function onSubmit(values: LoginValues) {
+    setFormError(null);
+    try {
+      // Updates the auth state only after the backend confirms the credentials.
+      await login(values.email, values.password);
+      navigate("/dashboard", { replace: true });
+    } catch (error) {
+      if (error instanceof ApiError) {
+        // 401 is the documented response for wrong password / unknown email /
+        // inactive account (no account enumeration).
+        setFormError(error.code === "unauthorized" ? "Invalid credentials." : error.message);
+      } else {
+        setFormError("Something went wrong. Please try again.");
+      }
+    }
   }
 
   const showPreview = import.meta.env.DEV;
@@ -47,17 +98,57 @@ export function LoginPage() {
             {env.VITE_APP_NAME}
           </CardTitle>
           <CardDescription>
-            Authentication is not enabled yet. Sign-in with real accounts
-            arrives together with the agreed API contract; until then no
-            credentials are requested or stored.
+            Enter your registered email address and password to continue.
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-3 text-sm text-muted-foreground">
-          <p className="flex items-center gap-2">
+        <CardContent className="flex flex-col gap-5">
+          <form
+            onSubmit={(e) => void handleSubmit(onSubmit)(e)}
+            noValidate
+            aria-label="Sign in"
+            className="flex flex-col gap-4"
+          >
+            {formError ? (
+              <p role="alert" className="text-sm text-destructive">
+                {formError}
+              </p>
+            ) : null}
+
+            <FormField id="email" label="Email" required error={errors.email?.message}>
+              <Input
+                id="email"
+                type="email"
+                autoComplete="email"
+                aria-required="true"
+                aria-invalid={!!errors.email}
+                aria-describedby={errors.email ? "email-error" : undefined}
+                {...register("email")}
+              />
+            </FormField>
+
+            <FormField id="password" label="Password" required error={errors.password?.message}>
+              <Input
+                id="password"
+                type="password"
+                autoComplete="current-password"
+                aria-required="true"
+                aria-invalid={!!errors.password}
+                aria-describedby={errors.password ? "password-error" : undefined}
+                {...register("password")}
+              />
+            </FormField>
+
+            <Button type="submit" disabled={isSubmitting} className="self-start">
+              {isSubmitting ? "Signing in…" : "Sign in"}
+            </Button>
+          </form>
+
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <Lock className="size-4 shrink-0" aria-hidden="true" />
             Records, applicant information, and GIS data in this system are
             confidential and restricted to authorized accounts.
           </p>
+
           <Button asChild variant="outline" className="self-start">
             <Link to="/">Back to the portal overview</Link>
           </Button>

@@ -3,18 +3,17 @@ import { expect, test } from "@playwright/test";
 /**
  * Minimal end-to-end smoke checks against the production preview build.
  * Phase 2A adds role-based routing structure: protected pages redirect to
- * the sign-in placeholder, and business workflows remain labeled placeholders.
+ * the sign-in page, and business workflows remain labeled placeholders.
  */
 test.describe("portal shell", () => {
-  test("redirects unauthenticated visits to the sign-in placeholder", async ({ page }) => {
+  test("redirects unauthenticated visits to the sign-in form", async ({ page }) => {
     await page.goto("/");
     await expect(page).toHaveURL(/\/login$/);
     await expect(
       page.getByRole("heading", { level: 1, name: "Sign in" }),
     ).toBeVisible();
-    await expect(
-      page.getByText(/Authentication is not enabled yet/),
-    ).toBeVisible();
+    await expect(page.getByLabel("Email")).toBeVisible();
+    await expect(page.getByLabel("Password")).toBeVisible();
   });
 
   test("does not offer a role preview outside development builds", async ({ page }) => {

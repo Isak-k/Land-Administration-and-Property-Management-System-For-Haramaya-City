@@ -73,3 +73,20 @@ describe("role-based route guards", () => {
     expect(screen.getByText(/Signed-in role: Unrecognized role/)).toBeInTheDocument();
   });
 });
+
+describe("session initialization", () => {
+  it("shows a loading state instead of redirecting while the session resolves", () => {
+    const router = createMemoryRouter(appRoutes, {
+      initialEntries: ["/dashboard/manager"],
+    });
+    renderWithProviders(<RouterProvider router={router} />, {
+      initialSession: { status: "loading", user: null, role: null },
+    });
+
+    expect(screen.getByText("Checking your session…")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 1, name: "Sign in" })).toBeNull();
+    expect(
+      screen.queryByRole("heading", { level: 1, name: "Manager dashboard" }),
+    ).toBeNull();
+  });
+});

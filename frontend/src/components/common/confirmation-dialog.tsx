@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -20,6 +20,8 @@ interface ConfirmationDialogProps {
   destructive?: boolean;
   /** Called when the user confirms. Close behavior stays controlled. */
   onConfirm: () => void;
+  /** Optional extra content (e.g. a reason field) shown above the actions. */
+  children?: ReactNode;
 }
 
 /** Reusable confirmation prompt for consequential actions. */
@@ -32,6 +34,7 @@ export function ConfirmationDialog({
   cancelLabel = "Cancel",
   destructive = false,
   onConfirm,
+  children,
 }: ConfirmationDialogProps) {
   const descriptionId = useId();
 
@@ -47,6 +50,7 @@ export function ConfirmationDialog({
         <p id={descriptionId} className="sr-only">
           Confirmation dialog
         </p>
+        {children}
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {cancelLabel}
