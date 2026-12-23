@@ -1180,8 +1180,10 @@ Follows the project conventions (section 4):
 
 ### 14.10 HTTP status behaviour
 
-- `401` — no authenticated session.
-- `403` — authenticated `APPLICANT`, or any role not listed in section 14.2.
+- `403` — no authenticated session, an authenticated `APPLICANT`, or any role
+  not listed in section 14.2. (Session-only authentication is configured
+  project-wide, so an anonymous request is refused with `403` rather than `401`,
+  matching every other protected endpoint.)
 - `404` — unknown parcel or building `{id}`.
 - `200` — otherwise.
 
